@@ -83,11 +83,11 @@ private struct AppTabs: View {
 
     private var tabs: some View {
         TabView {
+            Tab("Discover", systemImage: symbolNameSearch, role: .search) { searchScreen }
             Tab("Movies", systemImage: symbolNameMovies) { moviesScreen }
-            Tab("Saved", systemImage: symbolNameSaved) { savedScreen }
+            Tab("Favorites", systemImage: symbolNameSaved) { savedScreen }
             Tab("Cinemas", systemImage: symbolNameCinema) { cinemaMap }
-            Tab("Account", systemImage: symbolNameAccount) { AccountView(viewModel: account) }
-            Tab("Search", systemImage: symbolNameSearch, role: .search) { searchScreen }
+            Tab("Profile", systemImage: symbolNameAccount) { AccountView(viewModel: account) }
         }
         .task { await account.syncSavedMovies() }
         .onChange(of: scenePhase) { _, newPhase in syncWhenActive(newPhase) }

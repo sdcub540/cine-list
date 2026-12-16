@@ -1,6 +1,7 @@
 import SwiftUI
 
-private let gridMinimumColumnWidth: CGFloat = 150
+private let carouselCardWidth: CGFloat = 140
+private let carouselCount = 8
 private let placeholderMovieCount = 6
 private let placeholderMovieTitle = "Movie title"
 
@@ -30,31 +31,99 @@ struct MovieListView: View {
     private var content: some View {
         switch viewModel.state {
         case .idle, .loading:
-            loadingGrid
+            MovieHub(movies: makePlaceholderMovies())
+                .redacted(reason: .placeholder)
+                .allowsHitTesting(false)
         case .loaded:
-            loadedGrid
+            if viewModel.movies.isEmpty {
+                ContentUnavailableView("No movies", systemImage: symbolNameMovies)
+            } else {
+                MovieHub(movies: viewModel.movies)
+            }
         case .failed:
             ErrorView(title: "Could not load movies", message: viewModel.errorMessage) {
                 Task { await viewModel.load() }
             }
         }
     }
+}
 
-    /// Empty movies drawn as gray shapes while the real ones load.
-    private var loadingGrid: some View {
-        MovieGrid(title: "Trending Now", movies: makePlaceholderMovies())
-            .redacted(reason: .placeholder)
-            .allowsHitTesting(false)
+/// Carousel on top ("Trending"), two more category sections below.
+struct MovieHub: View {
+    let movies: [Movie]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: spacingExtraLarge) {
+                section(title: "🔥 Trending Now", movies: trending, style: .carousel)
+                section(title: "⭐ Top Rated", movies: topRated, style: .list)
+                section(title: "🎬 Also Popular", movies: others, style: .list)
+            }
+            .padding(.vertical)
+        }
+    }
+
+    private var trending: [Movie] {
+        Array(movies.prefix(carouselCount))
+    }
+
+    private var topRated: [Movie] {
+        let sorted = movies.sorted { $0.voteAverage > $1.voteAverage }
+        return Array(sorted.prefix(4))
+    }
+
+    private var others: [Movie] {
+        Array(movies.dropFirst(carouselCount))
     }
 
     @ViewBuilder
-    private var loadedGrid: some View {
-        if viewModel.movies.isEmpty {
-            ContentUnavailableView("No movies", systemImage: symbolNameMovies)
-        } else {
-            MovieGrid(title: "Trending Now", movies: viewModel.movies)
+    private func section(title: String, movies: [Movie], style: SectionStyle) -> some View {
+        if !movies.isEmpty {
+            VStack(alignment: .leading, spacing: spacingLarge) {
+                Text(title)
+                    .font(.title3.bold())
+                    .padding(.horizontal)
+                switch style {
+                case .carousel:
+                    carousel(movies)
+                case .list:
+                    list(movies)
+                }
+            }
         }
     }
+
+    private func carousel(_ movies: [Movie]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: spacingLarge) {
+                ForEach(movies) { movie in
+                    NavigationLink(value: movie) {
+                        MovieCardView(movie: movie)
+                            .frame(width: carouselCardWidth)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    private func list(_ movies: [Movie]) -> some View {
+        VStack(spacing: spacingLarge) {
+            ForEach(movies) { movie in
+                NavigationLink(value: movie) {
+                    MovieRowCard(movie: movie)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal)
+    }
+}
+
+enum SectionStyle {
+    case carousel
+    case list
 }
 
 /// Movies with only an id and a title. `.redacted` draws the title as a gray bar,
@@ -74,46 +143,6 @@ private func makePlaceholderMovies() -> [Movie] {
         placeholderMovies.append(placeholderMovie)
     }
     return placeholderMovies
-}
-
-/// Movies in a grid under a title. The Saved tab uses it too.
-struct MovieGrid: View {
-    let title: String
-    let movies: [Movie]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: spacingLarge) {
-                Text(title).font(.title2.bold())
-                grid
-            }
-            .padding(.horizontal)
-            .padding(.bottom)
-        }
-    }
-
-    private var grid: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: spacingLarge), GridItem(.flexible(), spacing: spacingLarge)],
-            spacing: spacingExtraLarge
-        ) {
-            ForEach(movies) { movie in
-                MovieGridItem(movie: movie)
-            }
-        }
-    }
-}
-
-/// One cell of the grid. Tapping it opens the movie details.
-struct MovieGridItem: View {
-    let movie: Movie
-
-    var body: some View {
-        NavigationLink(value: movie) {
-            MovieCardView(movie: movie)
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 #Preview {
