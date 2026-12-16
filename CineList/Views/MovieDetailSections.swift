@@ -200,7 +200,13 @@ private struct MoreLikeThisSection: View {
     private var movieRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: spacingLarge) {
-                ForEach(movies) { MovieGridItem(movie: $0).frame(width: recommendedCardWidth) }
+                ForEach(movies) { movie in
+                    NavigationLink(value: movie) {
+                        MovieCardView(movie: movie)
+                            .frame(width: recommendedCardWidth)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .scrollClipDisabled()

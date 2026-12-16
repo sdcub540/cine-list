@@ -14,7 +14,7 @@ struct SavedMoviesView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Saved")
+                .navigationTitle("Favorites")
                 .navigationDestination(for: Movie.self, destination: detailScreen)
         }
     }
@@ -23,17 +23,31 @@ struct SavedMoviesView: View {
     private var content: some View {
         if savedMovies.isEmpty {
             ContentUnavailableView(
-                "No saved movies",
+                "No favorites yet",
                 systemImage: symbolNameSaved,
-                description: Text("Tap the bookmark on a movie's details to save it here.")
+                description: Text("Tap the heart on a movie's details to add it here.")
             )
         } else {
-            MovieGrid(title: "Watch Later", movies: moviesFromSaved(savedMovies))
+            favoritesList
         }
     }
 
     private func detailScreen(_ movie: Movie) -> some View {
         MovieDetailView(movie: movie, loadDetails: loadDetails)
+    }
+
+    private var favoritesList: some View {
+        ScrollView {
+            VStack(spacing: spacingLarge) {
+                ForEach(moviesFromSaved(savedMovies)) { movie in
+                    NavigationLink(value: movie) {
+                        MovieRowCard(movie: movie)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding()
+        }
     }
 }
 
