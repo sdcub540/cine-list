@@ -1,6 +1,6 @@
 # CineList
 
-iOS app that recommends movies. Based on [MyNextMovie](https://github.com/sdcub540/my-next-movie), rebranded and restyled.
+iOS app that recommends movies.
 
 - **Movie list:** TMDB popular movies in a 2-column grid.
 - **Saved (❤️):** favorites stored on device via SwiftData, synced to Supabase.
